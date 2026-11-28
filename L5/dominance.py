@@ -24,16 +24,16 @@ def dominators(entry: str, succs: AdjTable, preds: AdjTable) -> BlockSets:
 
     while True:
         changed = False
-        for block in reachable:
-            if block != entry:
-                incoming = [p for p in preds[block] if p in reachable]
-                new_dom = set.intersection(*(dom[p] for p in incoming))
-                new_dom.add(block)
-                if dom[block] != new_dom:
-                    dom[block] = new_dom
-                    changed = True
+        for block in reachable - {entry}:
+            incoming = [p for p in preds[block] if p in reachable]
+            new_dom = set.intersection(*(dom[p] for p in incoming))
+            new_dom.add(block)
+            if dom[block] != new_dom:
+                dom[block] = new_dom
+                changed = True
         if not changed: break
 
+    # NOTE: why the init? why it works? to learn the prove
     return dom
 
 
@@ -53,7 +53,16 @@ def dominator_tree(dom: BlockSets) -> BlockSets:
 
 def dominance_frontier(dom: BlockSets, preds: AdjTable) -> BlockSets:
     """Map each reachable block to its dominance frontier."""
-    raise NotImplementedError("dominance_frontier")
+    frontier: BlockSets = {block: set() for block in dom}
+
+    for block in dom:
+        strict = dom[block] - {block}
+        for pred in preds[block]:
+            if pred in dom:
+                for dominator in dom[pred] - strict:
+                    frontier[dominator].add(block)
+
+    return frontier
 
 
 if __name__ == "__main__":
