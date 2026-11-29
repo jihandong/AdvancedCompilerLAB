@@ -1,0 +1,5 @@
+@main {
+  x: int = const 2;
+  x: int = add x x;
+  print x;
+}
