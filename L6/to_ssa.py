@@ -46,7 +46,7 @@ def to_ssa(instrs: list[Instruction], params: list[dict[str, Any]]) -> list[Inst
     def instr_undef(x, current) -> Instruction:
         return {"op": "undef", "dest": current, "type": types[x]}
 
-    # 1. rename dest vars in the DF blocks, construct symbol table.
+    # 1. Collect DF defs and prepare for newnames.
     shadows: dict[str, dict[str, str]] = {label: {} for label in tree}
     for x in defs:
         worklist = list(defs[x])
@@ -57,7 +57,7 @@ def to_ssa(instrs: list[Instruction], params: list[dict[str, Any]]) -> list[Inst
                     shadows[target][x] = newname(x)
                     worklist.append(target)
 
-    # 2. Rename along domination tree, add instrs along CFG
+    # 2. Rename args along domination tree, add set-instrs for CFG succs
     stacks: dict[str, list[str]] = {x: [] for x in defs}
     for param in params:
         name = param["name"]
