@@ -1,16 +1,16 @@
 # Run from the repository root: turnt --diff L6/tests/*.bril
 
 # Require the upstream SSA checker to report yes.
-[envs.check-ssa]
+[envs.to-ssa-unique-dest]
 command = """bash -o pipefail -c 'bril2json | (cd .. && python3 -B -m L6.to_ssa) | python3 -B "$HOME/projects/cs6120/bril/examples/is_ssa.py" | grep -qx yes' < "{filename}""""
 output = {}
 
 # Compare the converted program's output with the original program's .out file.
-[envs.run]
+[envs.to-ssa-run]
 command = """bash -o pipefail -c 'bril2json | (cd .. && python3 -B -m L6.to_ssa) | brili "$@"' -- {args} < "{filename}""""
 
 # Require set/get to be lowered, then compare the round-trip program's output.
-[envs.roundtrip]
+[envs.roundtrip-run]
 command = """bash -o pipefail -c '
     bril2json |
     (cd .. && python3 -B -m L6.to_ssa | python3 -B -m L6.from_ssa) |

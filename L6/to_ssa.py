@@ -46,7 +46,7 @@ def to_ssa(instrs: list[Instruction], params: list[dict[str, Any]]) -> list[Inst
     def instr_undef(x, current) -> Instruction:
         return {"op": "undef", "dest": current, "type": types[x]}
 
-    # 1. Collect DF defs and prepare for newnames.
+    # 1. Collect DF defs, prepare newname for get-instrs in the future.
     shadows: dict[str, dict[str, str]] = {label: {} for label in tree}
     for x in defs:
         worklist = list(defs[x])
