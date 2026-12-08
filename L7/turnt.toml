@@ -1,9 +1,16 @@
 [envs.plain]
-command = """{args} sh -c 'lli-17 "$IR" $ARGS'"""
+# lli-17 --extra-archive=./build/libl7_profile_runtime.a fibonacci.profile.ll 3
+command = "lli-17 {args}"
 
 [envs.profile]
-command = "make -s run {args}"
-
-[envs.trace]
-command = """bash -o pipefail -c 'make -s run {args} 2>&1 >/dev/null | sed -E "s/,[0-9]+$/,<ns>/"'"""
+# Send the trace through sed and capture program stdout separately.
+command = """bash -e -o pipefail -c '
+    make -s >/dev/null
+    input=$1
+    shift
+    opt-17 -load-pass-plugin=build/skeleton/SkeletonPass.so -passes="default<O0>,verify" "$input" -o - |
+        lli-17 --extra-archive=build/libl7_profile_runtime.a - "$@" 3>&1 1>&2 2>&3 |
+        sed -E "s/,[0-9]+$/,<ns>/"
+' -- {args}"""
+output.out = "2"
 output.trace = "-"

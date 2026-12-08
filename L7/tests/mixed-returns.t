@@ -1,1 +1,1 @@
-# ARGS: IR=tests/mixed-returns.ll ARGS=
+# ARGS: tests/mixed-returns.ll

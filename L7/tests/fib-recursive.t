@@ -1,1 +1,1 @@
-# ARGS: IR=fibonacci.ll ARGS=3
+# ARGS: fibonacci.ll 3
