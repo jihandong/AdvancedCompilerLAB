@@ -1,0 +1,9 @@
+[envs.plain]
+command = """{args} sh -c 'lli-17 "$IR" $ARGS'"""
+
+[envs.profile]
+command = "make -s run {args}"
+
+[envs.trace]
+command = """bash -o pipefail -c 'make -s run {args} 2>&1 >/dev/null | sed -E "s/,[0-9]+$/,<ns>/"'"""
+output.trace = "-"

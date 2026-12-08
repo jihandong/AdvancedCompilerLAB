@@ -1,0 +1,6 @@
+fib(n=1),<ns>
+fib(n=0),<ns>
+fib(n=2),<ns>
+fib(n=1),<ns>
+fib(n=3),<ns>
+main(argc=2, argv=_),<ns>

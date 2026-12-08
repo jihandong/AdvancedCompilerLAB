@@ -1,0 +1,3 @@
+choose(x=-7, weight=_, p=_, y=8),<ns>
+choose(x=2, weight=_, p=_, y=7),<ns>
+main(),<ns>
