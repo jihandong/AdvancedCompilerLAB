@@ -1,3 +1,4 @@
+#include <string>
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/Module.h"
@@ -31,14 +32,34 @@ struct SkeletonPass : public PassInfoMixin<SkeletonPass> {
                 continue;
 
             FunctionCallee begin = M.getOrInsertFunction("l7_profile_begin", tsT);
-            FunctionCallee end = M.getOrInsertFunction("l7_profile_end", voidT, nameT, tsT);
+            FunctionType* endType = FunctionType::get(voidT, {nameT, tsT, nameT}, true);
+            FunctionCallee end = M.getOrInsertFunction("l7_profile_end", endType);
 
             IRBuilder<> entry(context);
             entry.SetInsertPointPastAllocas(&F);
             Value* start = entry.CreateCall(begin, {}, "profile.start");
             Value* name = entry.CreateGlobalStringPtr(F.getName(), ".profile.name");
+            SmallVector<Value*, 8> endArgs = {name, start, nullptr};
+            std::string format;
+            for (Argument& arg : F.args()) {
+                if (!format.empty())
+                    format += ", ";
+                StringRef label = arg.getName();
+                format += !label.empty() && !label.contains('%') && !label.contains('\0')
+                    ? label.str() : "arg" + std::to_string(arg.getArgNo());
+                format += '=';
+
+                if (arg.getType()->isIntegerTy(32)) {
+                    format += "%d";
+                    endArgs.push_back(&arg);
+                } else { // TODO: can add more type support
+                    format += '_';
+                }
+            }
+            endArgs[2] = entry.CreateGlobalStringPtr(format, ".profile.fmt");
+
             for (ReturnInst* ret : returns)
-                IRBuilder<>(ret).CreateCall(end, {name, start});
+                IRBuilder<>(ret).CreateCall(end, endArgs);
                 // Before return due to insertion before ret instr
 
             changed = true;
