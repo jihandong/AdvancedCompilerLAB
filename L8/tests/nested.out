@@ -1,8 +1,10 @@
 Loop %for.cond1 in @nested
   Basic IV %inner.0 step=1
-  Derived IV %add5 base=%inner.0 scale=1 offset={1,+,4}<%for.cond>
-  Derived IV %add6 base=%inner.0 scale=1 offset={(4 + %m),+,4}<%for.cond>
+  Derived I.V. %add5 base=%inner.0 scale=1 offset={1,+,4}<%for.cond>
+  Derived I.V. %add6 base=%inner.0 scale=1 offset={(4 + %m),+,4}<%for.cond>
 Loop %for.cond in @nested
   Basic IV %outer.0 step=1
-  Derived IV %mul base=%outer.0 scale=4 offset=0
-  Derived IV %add base=%outer.0 scale=4 offset=1
+  Derived I.V. %1 base=%outer.0 scale=4 offset=0
+  Derived I.V. %2 base=%outer.0 scale=4 offset=(4 + %m)
+  Derived I.V. %mul base=%outer.0 scale=4 offset=0
+  Derived I.V. %add base=%outer.0 scale=4 offset=1

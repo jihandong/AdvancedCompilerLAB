@@ -1,4 +1,4 @@
 Loop %for.cond in @copy_strided
   Basic IV %i.0 step=1
-  Derived IV %mul base=%i.0 scale=%stride offset=0
-  Derived IV %add base=%i.0 scale=%stride offset=%offset
+  Derived I.V. %mul base=%i.0 scale=%stride offset=0
+  Derived I.V. %add base=%i.0 scale=%stride offset=%offset
