@@ -1,0 +1,6 @@
+command = """bash -o pipefail -c '
+    clang-17 -O0 -Xclang -disable-O0-optnone -fno-discard-value-names -S -emit-llvm "$1" -o - |
+    opt-17 -load-pass-plugin=build/skeleton/SkeletonPass.so \
+        -passes="function(mem2reg,loop(loop-skeleton)),verify" -disable-output -
+' -- "{filename}" """
+output.out = "2"

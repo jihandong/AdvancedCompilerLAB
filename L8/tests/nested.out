@@ -1,0 +1,6 @@
+Loop %for.cond1 in @nested
+  %mul = mul nsw i32 %outer.0, 4
+  %add = add nsw i32 %mul, 1
+  %add4 = add nsw i32 %m, 3
+Loop %for.cond in @nested
+  %add4 = add nsw i32 %m, 3
