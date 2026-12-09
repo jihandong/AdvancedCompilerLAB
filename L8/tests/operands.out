@@ -1,4 +1,2 @@
 Loop %for.cond in @operands
-  %mul = mul nsw i32 %add, 4
-  %add1 = add nsw i32 %mul, 1
-  %div = sdiv i32 %add1, %divisor
+  Basic IV %i.0 step=1

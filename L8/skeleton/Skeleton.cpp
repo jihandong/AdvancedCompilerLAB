@@ -1,6 +1,9 @@
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallPtrSet.h"
+#include "llvm/ADT/SmallVector.h"
 #include "llvm/Analysis/LoopInfo.h"
+#include "llvm/Analysis/ScalarEvolution.h"
+#include "llvm/Analysis/ScalarEvolutionDivision.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/Passes/PassBuilder.h"
@@ -14,11 +17,12 @@ namespace {
 
 struct SkeletonPass : public PassInfoMixin<SkeletonPass> {
     PreservedAnalyses run(Loop& L, LoopAnalysisManager&,
-                          LoopStandardAnalysisResults&, LPMUpdater&) {
+                          LoopStandardAnalysisResults& AR, LPMUpdater&) {
         errs() << "Loop ";
         L.getHeader()->printAsOperand(errs(), false);
         errs() << " in @" << L.getHeader()->getParent()->getName() << '\n';
 
+        // 1. Collect loop invariants.
         SmallPtrSet<const Value*, 16> invariants;
         bool changed;
         do {
@@ -39,12 +43,75 @@ struct SkeletonPass : public PassInfoMixin<SkeletonPass> {
                         continue; // Check inputs of intrs
 
                     invariants.insert(&inst);
-                    errs() << inst << '\n'; // TODO: collect for later use
                     changed = true;
                 }
             }
         } while (changed);
 
+        // 2. Collect derived I.V.s (I.V. denotes Induction Variables)
+        ScalarEvolution& se = AR.SE;
+        auto recurrence = [&](Value& value) -> const SCEVAddRecExpr* {
+            if (!value.getType()->isIntegerTy())
+                return nullptr;
+            const auto* rec = dyn_cast<SCEVAddRecExpr>(se.getSCEV(&value));
+            if (!rec || rec->getLoop() != &L || !rec->isAffine())
+                return nullptr;
+            return rec;
+        };
+
+        // 2a. Basic I.V.s always exist in Phis of header block
+        SmallVector<std::pair<PHINode*, const SCEVAddRecExpr*>, 4> bases;
+        for (PHINode& phi : L.getHeader()->phis()) {
+            if (const auto* rec = recurrence(phi)) {
+                bases.emplace_back(&phi, rec);
+                errs() << "  Basic IV ";
+                phi.printAsOperand(errs(), false);
+                errs() << " step=" << *rec->getStepRecurrence(se) << '\n';
+            }
+        }
+        if (bases.empty()) return PreservedAnalyses::all();
+
+        // 2b. find derived inductions vars inside loop body.
+        for (BasicBlock* block : L.blocks()) {
+            for (Instruction& inst : *block) {
+                if (isa<PHINode>(inst) || invariants.contains(&inst))
+                    continue; // already checked before
+                const auto* rec = recurrence(inst);
+                if (!rec) continue;
+
+                if (any_of(inst.uses(), [&](const Use& use) {
+                        auto* phi = dyn_cast<PHINode>(use.getUser());
+                        return phi && phi->getParent() == L.getHeader() &&
+                               L.contains(phi->getIncomingBlock(use)) && recurrence(*phi);
+                    }))
+                    continue; // backedge to Phis to update Basic I.V., should skip it.
+
+                const SCEV* stepj = rec->getStepRecurrence(se);
+                const SCEV* startj = rec->getStart();
+                for (const auto& [phi, baseRec] : bases) {
+                    if (phi->getType() != inst.getType()) continue;
+
+                    // The scale must explain the change on every iteration.
+                    //  j = i * scale + offset; step_j = scale * step_i
+                    const SCEV* stepi = baseRec->getStepRecurrence(se);
+                    const SCEV* starti = baseRec->getStart();
+                    const SCEV* remainder;
+                    const SCEV* scale;
+                    SCEVDivision::divide(se, stepj, stepi, &scale, &remainder);
+                    if (remainder->isZero() && se.getMulExpr(scale, stepi) == stepj) {
+                        const SCEV* offset = se.getMinusSCEV(startj, se.getMulExpr(scale, starti));
+                        errs() << "  Derived I.V. ";
+                        inst.printAsOperand(errs(), false);
+                        errs() << " base=";
+                        phi->printAsOperand(errs(), false);
+                        errs() << " scale=" << *scale << " offset=" << *offset << '\n';
+                        break;
+                    }
+                }
+            }
+        }
+
+        // TODO: do the replace for real
         return PreservedAnalyses::all();
     }
 };

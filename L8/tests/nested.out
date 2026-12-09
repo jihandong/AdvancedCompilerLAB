@@ -1,6 +1,8 @@
 Loop %for.cond1 in @nested
-  %mul = mul nsw i32 %outer.0, 4
-  %add = add nsw i32 %mul, 1
-  %add4 = add nsw i32 %m, 3
+  Basic IV %inner.0 step=1
+  Derived IV %add5 base=%inner.0 scale=1 offset={1,+,4}<%for.cond>
+  Derived IV %add6 base=%inner.0 scale=1 offset={(4 + %m),+,4}<%for.cond>
 Loop %for.cond in @nested
-  %add4 = add nsw i32 %m, 3
+  Basic IV %outer.0 step=1
+  Derived IV %mul base=%outer.0 scale=4 offset=0
+  Derived IV %add base=%outer.0 scale=4 offset=1
